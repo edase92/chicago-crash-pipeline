@@ -3,8 +3,10 @@ import json
 import os
 import pyarrow as pa
 import pyarrow.parquet as pq
+import time
+from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from google.cloud import storage
 
 load_dotenv()
@@ -15,6 +17,33 @@ bucket_name = os.environ["BUCKET"]
 
 # Map Datasets 
 DATASETS={"crashes": os.environ["CRASHES"], "vehicles": os.environ["VEHICLES"], "people": os.environ["PEOPLE"]}
+
+# Lookback Window
+LOOKBACK_DAYS = 10
+
+def get_days() -> list[date]:
+
+    # Load Start and End Date from Env
+    start = os.environ.get("START_DATE")
+    end = os.environ.get("END_DATE")
+
+    # Evaluate Start and End Date
+    if start and end:
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
+    elif start or end:
+        raise ValueError("Set both START_DATE and END_DATE, or neither")
+    else:
+        last = datetime.now(ZoneInfo("America/Chicago")).date()
+        first = last - timedelta(days=LOOKBACK_DAYS - 1)
+
+    # Create List of Days between Start and Date
+    days = []
+    day = first
+    while day <= last:
+        days.append(day)
+        day += timedelta(days=1)
+
+    return days
 
 # Extract Data
 def extract(path: str, day: date) -> tuple[list[dict], list[str]]:
@@ -64,8 +93,9 @@ def write_to_gcs(bucket_name: str, table: str, day: date, rows: list[dict], colu
 
 
 if __name__ == "__main__":
-    day = date.today() - timedelta(days=2)
-    for table, path in DATASETS.items():
-        rows, columns = extract(path, day)
-        write_to_gcs(bucket_name, table, day, rows, columns)
-        print(f"Uploaded {table}, {day}: {len(rows)} rows, {len(columns)} columns") 
+    for day in get_days():
+        for table, path in DATASETS.items():
+            rows, columns = extract(path, day)
+            write_to_gcs(bucket_name, table, day, rows, columns)
+            print(f"Uploaded {table}, {day}: {len(rows)} rows, {len(columns)} columns") 
+        time.sleep(1)
