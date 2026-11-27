@@ -1,2 +1,4 @@
 requests
 pyarrow
+google-cloud-storage
+python-dotenv
