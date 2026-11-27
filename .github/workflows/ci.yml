@@ -1,0 +1,19 @@
+name: CI
+
+on: 
+    pull_request:
+        branches: [main]
+
+permissions:
+    contents: read
+    
+jobs:
+    build-extractor:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Build extractor image
+              run: docker build -t crash-extractor extractor 
