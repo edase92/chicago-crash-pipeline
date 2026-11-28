@@ -6,10 +6,35 @@ on:
 
 permissions:
     contents: read
-    
+
 jobs:
+    test-extractor:
+        runs-on: ubuntu-latest
+        env:
+            BASE_URL: test
+            BUCKET: test
+            CRASHES: test
+            VEHICLES: test
+            PEOPLE: test
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+            
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: "3.11"
+
+            - name: Install dependencies
+              run: pip install -r extractor/requirements.txt -r extractor/requirements-dev.txt
+
+            - name: Run tests
+              run: pytest -v 
+
     build-extractor:
         runs-on: ubuntu-latest
+        needs: test-extractor
 
         steps:
             - name: Checkout code
