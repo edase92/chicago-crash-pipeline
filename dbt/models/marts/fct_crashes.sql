@@ -10,7 +10,7 @@ with crashes as (
     from 
         {{ ref('stg_crashes') }}
     {% if is_incremental() %}
-        where dt >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('dt') }}
     {% endif %}
 ),
 -- one row per crash: counts from units
@@ -23,7 +23,7 @@ vehicles as (
     from 
         {{ ref('stg_vehicles') }}
     {% if is_incremental() %}
-        where dt >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('dt') }}
     {% endif %}
     group by 
         crash_record_id
@@ -36,7 +36,7 @@ persons as (
     from 
         {{ ref('stg_people') }}
     {% if is_incremental() %}
-        where dt >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('dt') }}
     {% endif %}
     group by 
         crash_record_id

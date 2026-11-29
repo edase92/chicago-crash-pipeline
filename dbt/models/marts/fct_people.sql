@@ -10,7 +10,7 @@ with people as (
     from
         {{ ref('stg_people') }}
     {% if is_incremental() %}
-        where dt >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('dt') }}
     {% endif %}
 ),
 -- crash context, already in fct_crashes
@@ -20,7 +20,7 @@ crashes as (
     from
         {{ ref('fct_crashes') }}
     {% if is_incremental() %}
-        where crash_date >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('crash_date') }}
     {% endif %}
 ),
 -- vehicle of the person (NULL for pedestrians and cyclists)
@@ -34,7 +34,7 @@ vehicles as (
     where
         vehicle_id is not null
     {% if is_incremental() %}
-        and crash_date >= date_sub(current_date('America/Chicago'), interval 10 day)
+        and {{ lookback_filter('crash_date') }}
     {% endif %}
 )
 

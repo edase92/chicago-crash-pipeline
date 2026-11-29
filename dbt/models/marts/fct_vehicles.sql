@@ -10,7 +10,7 @@ with vehicles as (
     from
         {{ ref('stg_vehicles') }}
     {% if is_incremental() %}
-        where dt >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('dt') }}
     {% endif %}
 ),
 -- crash context, already in fct_crashes
@@ -20,7 +20,7 @@ crashes as (
     from
         {{ ref('fct_crashes') }}
     {% if is_incremental() %}
-        where crash_date >= date_sub(current_date('America/Chicago'), interval 10 day)
+        where {{ lookback_filter('crash_date') }}
     {% endif %}
 )
 
