@@ -1,5 +1,6 @@
 from airflow.sdk import dag, task, CronTriggerTimetable
 from airflow.providers.google.cloud.operators.cloud_run import CloudRunExecuteJobOperator
+from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
 import requests
 import os
 from datetime import datetime, timezone
@@ -9,6 +10,8 @@ from zoneinfo import ZoneInfo
 BASE_URL = "https://data.cityofchicago.org/api/views/"
 DATASETS = {"crashes": "85ca-t3if", "vehicles": "68nd-jvt3", "people": "u6pd-qa9d"}
 CHICAGO = ZoneInfo("America/Chicago")
+BUCKET = "crash-raw-ch-1"
+
 
 @dag(
     dag_id="crash_daily",
@@ -46,6 +49,7 @@ def crash_daily():
         print(f"Oldest: {oldest}, Today: {today}")
         return oldest == today
 
+    # Execute Cloud Run Job: Load to GCS
     extract = CloudRunExecuteJobOperator(
         task_id="extract",
         project_id=os.environ["GCP_PROJECT_ID"],
@@ -56,5 +60,35 @@ def crash_daily():
     )
 
     wait_for_source_updates() >> extract
+
+    for table in DATASETS:
+
+        load = BigQueryInsertJobOperator(
+            task_id=f"load_{table}",
+            location="europe-west3",
+            deferrable=True,
+            configuration={
+                "load": {
+                    "sourceUris": [f"gs://{BUCKET}/{table}/*"],
+                    "sourceFormat": "PARQUET",
+                    "destinationTable": {
+                        "projectId": os.environ["GCP_PROJECT_ID"],
+                        "datasetId": "crash_raw",
+                        "tableId": table
+                    },
+                    "writeDisposition": "WRITE_TRUNCATE",
+                    "hivePartitioningOptions": {
+                        "mode": "AUTO",
+                        "sourceUriPrefix": f"gs://{BUCKET}/{table}/"
+                    },
+                    "timePartitioning": {
+                        "type": "DAY",
+                        "field": "dt"
+                    }
+                }
+            }
+        )
+
+        extract >> load
 
 crash_daily()
