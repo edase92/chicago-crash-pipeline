@@ -61,6 +61,7 @@ def crash_daily():
 
     wait_for_source_updates() >> extract
 
+    # Load each table in BigQuery
     for table in DATASETS:
 
         load = BigQueryInsertJobOperator(
