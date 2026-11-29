@@ -27,6 +27,7 @@ def crash_daily():
 
         rows_updated = []
 
+        # Get UpdatedAt Values from all Datasets
         for name, dataset_id in DATASETS.items():
             response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
             response.raise_for_status()
@@ -36,6 +37,7 @@ def crash_daily():
 
             print(f"{name} was last updated at {updated_at}")
 
+        # Compare UpdatedAt Values with Today
         oldest = min(rows_updated).astimezone(CHICAGO).date()
         today = datetime.now(CHICAGO).date()
 
