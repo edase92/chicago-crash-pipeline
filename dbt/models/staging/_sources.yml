@@ -1,0 +1,10 @@
+version: 2
+sources:
+    -  name: crash_raw
+       database: "{{ env_var('GCP_PROJECT_ID') }}"
+       schema: crash_raw
+       tables:
+        - name: crashes
+        - name: vehicles
+        - name: people
+        

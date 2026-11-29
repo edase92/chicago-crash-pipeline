@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: stg_crashes
+    columns:
+      - name: crash_record_id
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_ts_local
+        data_tests:
+          - not_null
+
+  - name: stg_vehicles
+    columns:
+      - name: crash_unit_id
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_record_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_crashes')
+                field: crash_record_id
+      - name: unit_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - DRIVER
+                  - PARKED
+                  - PEDESTRIAN
+                  - BICYCLE
+                  - DRIVERLESS
+                  - NON-MOTOR VEHICLE
+                  - DISABLED VEHICLE
+                  - NON-CONTACT VEHICLE
+
+  - name: stg_people
+    columns:
+      - name: person_id
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_record_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crashes')
+                field: crash_record_id
+      - name: vehicle_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_vehicles')
+                field: vehicle_id
+      - name: injury_classification
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - NO INDICATION OF INJURY
+                  - NONINCAPACITATING INJURY
+                  - "REPORTED, NOT EVIDENT"
+                  - INCAPACITATING INJURY
+                  - FATAL
