@@ -1,4 +1,4 @@
-from airflow.sdk import dag, task
+from airflow.sdk import dag, task, CronTriggerTimetable
 import requests
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -10,7 +10,7 @@ CHICAGO = ZoneInfo("America/Chicago")
 
 @dag(
     dag_id="crash_daily",
-    schedule=None,
+    schedule=CronTriggerTimetable("0 8 * * *", timezone="America/Chicago"),
     start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
     catchup=False,
     tags=["crash"]
