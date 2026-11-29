@@ -1,0 +1,108 @@
+version: 2
+
+models:
+  - name: stg_crashes
+    description: One row per crash, typed and cleaned from crash_raw.crashes. 'UNKNOWN' values are NULL.
+    columns:
+      - name: crash_record_id
+        description: Unique crash id, joins to vehicles and people.
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_ts_local
+        description: Crash time in Chicago local time (America/Chicago), without time zone.
+        data_tests:
+          - not_null
+      - name: crash_ts_utc
+        description: Crash time in UTC, derived from crash_ts_local.
+      - name: beat_of_occurrence
+        description: Police beat code (area), not a number.
+      - name: prim_contributory_cause
+        description: Primary cause. 'UNABLE TO DETERMINE' and 'NOT APPLICABLE' are NULL.
+      - name: is_hit_and_run
+        description: True if reported as hit and run. Empty source value is false.
+      - name: crash_type
+        description: Outcome (injury and/or tow vs. drive away).
+      - name: damage
+        description: Damage estimate in USD ranges.
+      - name: most_severe_injury
+        description: Most severe injury in the crash.
+      - name: injuries_total
+        description: Number of injured persons.
+      - name: dt
+        description: Partition date of the raw data (Chicago local date of the crash). Filter on dt to scan less data.
+
+  - name: stg_vehicles
+    description: One row per unit involved in a crash. A unit is a vehicle, but also a pedestrian or a bicycle (see unit_type).
+    columns:
+      - name: crash_unit_id
+        description: Unique unit id.
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_record_id
+        description: Crash id, joins to stg_crashes.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_crashes')
+                field: crash_record_id
+      - name: vehicle_id
+        description: Vehicle id, joins to stg_people. NULL for pedestrians, bicycles and non-motor vehicles.
+      - name: unit_type
+        description: Kind of unit. Count vehicles with unit_type, not with count(*).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - DRIVER
+                  - PARKED
+                  - PEDESTRIAN
+                  - BICYCLE
+                  - DRIVERLESS
+                  - NON-MOTOR VEHICLE
+                  - DISABLED VEHICLE
+                  - NON-CONTACT VEHICLE
+      - name: model
+        description: Vehicle model. NULL if make is unknown.
+      - name: vehicle_year
+        description: Model year. Values outside 1950-2027 are NULL.
+
+  - name: stg_people
+    description: One row per person involved in a crash (drivers, passengers, pedestrians, cyclists).
+    columns:
+      - name: person_id
+        description: Unique person id.
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_record_id
+        description: Crash id, joins to stg_crashes. Some crashes have no people (e.g. parked vehicles only).
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crashes')
+                field: crash_record_id
+      - name: vehicle_id
+        description: Vehicle id, joins to stg_vehicles. NULL for pedestrians and cyclists.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_vehicles')
+                field: vehicle_id
+      - name: age
+        description: Age in years. 0 and values above 100 are NULL.
+      - name: seat_no
+        description: Seat position code, not a number.
+      - name: injury_classification
+        description: Injury of this person.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - NO INDICATION OF INJURY
+                  - NONINCAPACITATING INJURY
+                  - "REPORTED, NOT EVIDENT"
+                  - INCAPACITATING INJURY
+                  - FATAL

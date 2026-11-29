@@ -1,0 +1,30 @@
+require-dbt-version: ">=2.0.0"
+
+name: crash_pipeline
+
+profile: crash_pipeline
+
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  crash_pipeline:
+    +static_analysis: strict
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+
+vars: 
+  lookback_days: 10
