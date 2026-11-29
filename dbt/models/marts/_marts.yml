@@ -29,3 +29,43 @@ models:
         description: Number of cyclists involved.
       - name: num_persons
         description: Number of persons involved (drivers, passengers, pedestrians, cyclists).
+
+  - name: fct_vehicles
+    description: >
+      One row per unit (vehicle, pedestrian, bicycle ...) with crash context from fct_crashes.
+      Incremental: each run replaces the partitions of the last 10 days.
+    columns:
+      - name: crash_unit_id
+        description: Unique unit id.
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_date
+        description: Crash date in Chicago local time. Partition column, filter on it to scan less data.
+        data_tests:
+          - not_null
+      - name: vehicle_id
+        description: Vehicle id, joins to fct_people. NULL for pedestrians, bicycles and non-motor vehicles.
+        data_tests:
+          - unique
+      - name: has_injury
+        description: True if at least one person in the crash was injured.
+
+  - name: fct_people
+    description: >
+      One row per person with crash context from fct_crashes and vehicle type from fct_vehicles.
+      Incremental: each run replaces the partitions of the last 10 days.
+    columns:
+      - name: person_id
+        description: Unique person id.
+        data_tests:
+          - unique
+          - not_null
+      - name: crash_date
+        description: Crash date in Chicago local time. Partition column, filter on it to scan less data.
+        data_tests:
+          - not_null
+      - name: vehicle_type
+        description: Type of the vehicle of this person. NULL for pedestrians and cyclists.
+      - name: unit_type
+        description: Unit type of the vehicle of this person. NULL for pedestrians and cyclists.
