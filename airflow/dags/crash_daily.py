@@ -1,0 +1,47 @@
+from airflow.sdk import dag, task
+import requests
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+# Set Vars
+BASE_URL = "https://data.cityofchicago.org/api/views/"
+DATASETS = {"crashes": "85ca-t3if", "vehicles": "68nd-jvt3", "people": "u6pd-qa9d"}
+CHICAGO = ZoneInfo("America/Chicago")
+
+@dag(
+    dag_id="crash_daily",
+    schedule=None,
+    start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
+    catchup=False,
+    tags=["crash"]
+)
+def crash_daily():
+
+    # Sensor: returns True if all datasets are updated today
+    @task.sensor(
+        poke_interval=600,
+        timeout=8 * 60 * 60,
+        mode="reschedule"
+    )
+    def wait_for_source_updates() -> bool:
+
+        rows_updated = []
+
+        for name, dataset_id in DATASETS.items():
+            response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
+            response.raise_for_status()
+
+            updated_at = datetime.fromtimestamp(response.json()["rowsUpdatedAt"], tz=timezone.utc)
+            rows_updated.append(updated_at)
+
+            print(f"{name} was last updated at {updated_at}")
+
+        oldest = min(rows_updated).astimezone(CHICAGO).date()
+        today = datetime.now(CHICAGO).date()
+
+        print(f"Oldest: {oldest}, Today: {today}")
+        return oldest == today
+
+    wait_for_source_updates()
+
+crash_daily()
