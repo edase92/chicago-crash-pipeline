@@ -1,5 +1,7 @@
 from airflow.sdk import dag, task, CronTriggerTimetable
+from airflow.providers.google.cloud.operators.cloud_run import CloudRunExecuteJobOperator
 import requests
+import os
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -44,6 +46,15 @@ def crash_daily():
         print(f"Oldest: {oldest}, Today: {today}")
         return oldest == today
 
-    wait_for_source_updates()
+    extract = CloudRunExecuteJobOperator(
+        task_id="extract",
+        project_id=os.environ["GCP_PROJECT_ID"],
+        region="europe-west3",
+        job_name="crash-extractor",
+        deferrable=True,
+        timeout_seconds=3600
+    )
+
+    wait_for_source_updates() >> extract
 
 crash_daily()
