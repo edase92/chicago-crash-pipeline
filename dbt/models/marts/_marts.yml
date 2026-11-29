@@ -69,3 +69,28 @@ models:
         description: Type of the vehicle of this person. NULL for pedestrians and cyclists.
       - name: unit_type
         description: Unit type of the vehicle of this person. NULL for pedestrians and cyclists.
+
+  - name: agg_crashes_daily
+    description: >
+      One row per day (Chicago local date) with crash and injury counts, source for the UI tiles.
+      The most recent days are incomplete because of late reports.
+    columns:
+      - name: crash_date
+        description: Crash date in Chicago local time.
+        data_tests:
+          - unique
+          - not_null
+      - name: num_crashes
+        description: Number of crashes.
+      - name: num_injured
+        description: Number of injured persons (one crash can have several).
+      - name: num_fatalities
+        description: Number of persons killed.
+      - name: num_crashes_with_injury
+        description: Number of crashes with at least one injured person.
+      - name: num_hit_and_run
+        description: Number of hit and run crashes.
+      - name: num_pedestrians
+        description: Number of pedestrians involved.
+      - name: num_cyclists
+        description: Number of cyclists involved.
