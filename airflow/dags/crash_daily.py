@@ -3,7 +3,7 @@ from airflow.providers.google.cloud.operators.cloud_run import CloudRunExecuteJo
 from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
 import requests
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 # Set Vars
@@ -11,6 +11,8 @@ BASE_URL = "https://data.cityofchicago.org/api/views/"
 DATASETS = {"crashes": "85ca-t3if", "vehicles": "68nd-jvt3", "people": "u6pd-qa9d"}
 CHICAGO = ZoneInfo("America/Chicago")
 BUCKET = "crash-raw-ch-1"
+# rowsUpdatedAt is set before the new rows are queryable: wait this long after the last update
+SETTLE_TIME = timedelta(minutes=30)
 
 
 @dag(
@@ -22,7 +24,7 @@ BUCKET = "crash-raw-ch-1"
 )
 def crash_daily():
 
-    # Sensor: returns True if all datasets are updated today
+    # Sensor: returns True if all datasets are updated today and the last update has settled
     @task.sensor(
         poke_interval=600,
         timeout=8 * 60 * 60,
@@ -39,7 +41,6 @@ def crash_daily():
                 response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
                 response.raise_for_status()
                 updated_at = datetime.fromtimestamp(response.json()["rowsUpdatedAt"], tz=timezone.utc)
-                
             except (requests.RequestException, ValueError, KeyError) as e:
                 print(f"Could not get update time for {name}, retrying at next poke: {e!r}")
                 return False
@@ -48,12 +49,17 @@ def crash_daily():
 
             print(f"{name} was last updated at {updated_at}")
 
-        # Compare UpdatedAt Values with Today
+        # 1. All datasets updated today (Chicago time)
         oldest = min(rows_updated).astimezone(CHICAGO).date()
         today = datetime.now(CHICAGO).date()
+        all_updated_today = oldest == today
 
-        print(f"Oldest: {oldest}, Today: {today}")
-        return oldest == today
+        # 2. Last update long enough ago, so the new rows are queryable
+        since_last_update = datetime.now(timezone.utc) - max(rows_updated)
+        settled = since_last_update >= SETTLE_TIME
+
+        print(f"Oldest: {oldest}, Today: {today}, last update {since_last_update} ago (need {SETTLE_TIME})")
+        return all_updated_today and settled
 
     # Execute Cloud Run Job: Extract to GCS
     extract = CloudRunExecuteJobOperator(
