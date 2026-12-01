@@ -31,7 +31,8 @@ select
         when prim_contributory_cause in ('UNABLE TO DETERMINE', 'NOT APPLICABLE') then null
         else prim_contributory_cause
     end as prim_contributory_cause,
-    cast(num_units as int64) as num_units,
+    -- source sometimes sends whole numbers as '2.0'
+    cast(cast(num_units as numeric) as int64) as num_units,
     {{ yn_to_bool('hit_and_run_i') }} as is_hit_and_run,
     {{ yn_to_bool('intersection_related_i') }} as is_intersection_related,
 
@@ -39,7 +40,7 @@ select
     crash_type,
     damage,
     most_severe_injury,
-    cast(injuries_total as int64) as injuries_total,
+    cast(cast(injuries_total as numeric) as int64) as injuries_total,
     cast(injuries_fatal as int64) as injuries_fatal,
     cast(injuries_incapacitating as int64) as injuries_incapacitating,
     cast(injuries_non_incapacitating as int64) as injuries_non_incapacitating,

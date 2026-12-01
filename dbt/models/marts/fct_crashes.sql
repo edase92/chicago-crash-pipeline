@@ -17,7 +17,7 @@ with crashes as (
 vehicles as (
     select
         crash_record_id,
-        countif(unit_type not in ('PEDESTRIAN', 'BICYCLE', 'NON-MOTOR VEHICLE')) as num_vehicles,
+        countif(unit_type not in ('PEDESTRIAN', 'BICYCLE', 'NON-MOTOR VEHICLE', 'EQUESTRIAN')) as num_vehicles,
         countif(unit_type = 'PEDESTRIAN') as num_pedestrians,
         countif(unit_type = 'BICYCLE') as num_cyclists
     from 

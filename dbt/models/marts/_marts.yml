@@ -22,7 +22,7 @@ models:
       - name: has_injury
         description: True if at least one person was injured. NULL if injuries are not reported.
       - name: num_vehicles
-        description: Number of vehicles (all units except pedestrians, bicycles and non-motor vehicles).
+        description: Number of vehicles (all units except pedestrians, bicycles, non-motor vehicles and equestrians).
       - name: num_pedestrians
         description: Number of pedestrians involved.
       - name: num_cyclists
