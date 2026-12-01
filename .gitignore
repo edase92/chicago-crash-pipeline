@@ -8,3 +8,6 @@ PLAN.md
 UI.md
 .user.yml
 logs/
+airflow/logs/
+airflow/config/
+

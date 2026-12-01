@@ -64,6 +64,7 @@ models:
                   - NON-MOTOR VEHICLE
                   - DISABLED VEHICLE
                   - NON-CONTACT VEHICLE
+                  - EQUESTRIAN
       - name: model
         description: Vehicle model. NULL if make is unknown.
       - name: vehicle_year
