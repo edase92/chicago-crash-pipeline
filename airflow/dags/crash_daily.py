@@ -34,10 +34,15 @@ def crash_daily():
 
         # Get UpdatedAt Values from all Datasets
         for name, dataset_id in DATASETS.items():
-            response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
-            response.raise_for_status()
+            # Temporary API problems: try again at the next poke instead of failing the run
+            try:
+                response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
+                response.raise_for_status()
+                updated_at = datetime.fromtimestamp(response.json()["rowsUpdatedAt"], tz=timezone.utc)
+            except (requests.RequestException, ValueError, KeyError) as e:
+                print(f"Could not get update time for {name}, retrying at next poke: {e!r}")
+                return False
 
-            updated_at = datetime.fromtimestamp(response.json()["rowsUpdatedAt"], tz=timezone.utc)
             rows_updated.append(updated_at)
 
             print(f"{name} was last updated at {updated_at}")
@@ -49,7 +54,7 @@ def crash_daily():
         print(f"Oldest: {oldest}, Today: {today}")
         return oldest == today
 
-    # Execute Cloud Run Job: Load to GCS
+    # Execute Cloud Run Job: Extract to GCS
     extract = CloudRunExecuteJobOperator(
         task_id="extract",
         project_id=os.environ["GCP_PROJECT_ID"],
@@ -60,6 +65,16 @@ def crash_daily():
     )
 
     wait_for_source_updates() >> extract
+
+    # Execute Cloud Run Job: Transform with dbt
+    transform = CloudRunExecuteJobOperator(
+        task_id="transform",
+        project_id=os.environ["GCP_PROJECT_ID"],
+        region="europe-west3",
+        job_name="crash-dbt",
+        deferrable=True,
+        timeout_seconds=1800
+    )
 
     # Load each table in BigQuery
     for table in DATASETS:
@@ -90,6 +105,6 @@ def crash_daily():
             }
         )
 
-        extract >> load
+        extract >> load >> transform
 
 crash_daily()
