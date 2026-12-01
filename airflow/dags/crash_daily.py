@@ -34,11 +34,12 @@ def crash_daily():
 
         # Get UpdatedAt Values from all Datasets
         for name, dataset_id in DATASETS.items():
-            # Temporary API problems: try again at the next poke instead of failing the run
+            # Potential API problems: try again at the next poke instead of failing the run
             try:
                 response = requests.get(f"{BASE_URL}{dataset_id}.json", timeout=60)
                 response.raise_for_status()
                 updated_at = datetime.fromtimestamp(response.json()["rowsUpdatedAt"], tz=timezone.utc)
+                
             except (requests.RequestException, ValueError, KeyError) as e:
                 print(f"Could not get update time for {name}, retrying at next poke: {e!r}")
                 return False
